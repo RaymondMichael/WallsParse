@@ -198,6 +198,37 @@ def bs_no_lruds(data):
           format(pt0, pt1, data[1][2], data[1][3], data[0][3], data[1][4],
                  data[0][4]))
 
+def find_count_nlruds(match_fn, data, max_count=4):
+    for count in range(max_count, 0, -1):
+        if match_fn(data, count):
+            return count
+    return 0
+
+def match_fs_nlruds_at_to(data, count):
+    if len(data) < count + 1:
+        return False
+    shot_idx = count
+    target = data[0][0]
+    if data[shot_idx][1] != target:
+        return False
+    for i in range(count):
+        if data[i][0] != target:
+            return False
+        if data[i][1] != target + '-' + str(i):
+            return False
+    return True
+
+def fs_nlruds_at_to(data, count):
+    shot_idx = count
+    pt0 = data[shot_idx][0]
+    pt1 = data[shot_idx][1]
+    foresight_az = float(data[shot_idx][3])
+    L, R, U, D = compute_lrud_from_splays(data[0:count], foresight_az)
+
+    print("{}\t{}\t{}\t{}/--\t{}/--\t*{} {} {} {}*".
+           format(pt0, pt1, data[shot_idx][2], data[shot_idx][3], data[shot_idx][4],
+           L, R, U, D))
+
 def match_splay(data):
     pt0 = data[0][0]
     pt1 = data[0][1]
@@ -258,21 +289,11 @@ while major_row < len(data):
             print("match_bs_lruds_at_from")
         bs_lruds_at_from(data[major_row:])
         major_row = major_row + 6
-    elif (match_bs_nlruds_at_to(data[major_row:], 3)):
+    elif (n := find_count_nlruds(match_bs_nlruds_at_to, data[major_row:])):
         if verbose:
-            print("match_bs_nlruds_at_to(3)")
-        bs_nlruds_at_to(data[major_row:], 3)
-        major_row = major_row + 5
-    elif (match_bs_nlruds_at_to(data[major_row:], 2)):
-        if verbose:
-            print("match_bs_nlruds_at_to(2)")
-        bs_nlruds_at_to(data[major_row:], 2)
-        major_row = major_row + 4
-    elif (match_bs_nlruds_at_to(data[major_row:], 1)):
-        if verbose:
-            print("match_bs_nlruds_at_to(1)")
-        bs_nlruds_at_to(data[major_row:], 1)
-        major_row = major_row + 3
+            print("match_bs_nlruds_at_to({})".format(n))
+        bs_nlruds_at_to(data[major_row:], n)
+        major_row = major_row + n + 2
     elif (match_fs_lruds_at_to(data[major_row:])):
         if verbose:
             print("match_fs_lruds_at_to")
@@ -288,6 +309,11 @@ while major_row < len(data):
             print("match_fs_lruds_at_from")
         fs_lruds_at_from(data[major_row:])
         major_row = major_row + 5
+    elif (n := find_count_nlruds(match_fs_nlruds_at_to, data[major_row:])):
+        if verbose:
+            print("match_fs_nlruds_at_to({})".format(n))
+        fs_nlruds_at_to(data[major_row:], n)
+        major_row = major_row + n + 1
     elif (match_bs_no_lruds(data[major_row:])):
         if verbose:
             print("match_bs_no_lruds")
